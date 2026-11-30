@@ -141,7 +141,7 @@ function renderTutorText(parent,value){
 // Dedicated safe renderer for revision sheets; preserve explicit Markdown hierarchy.
 function renderRevisionText(parent,value){
  const box=el('div',null,parent);box.className='revision-rich';
- const inline=(node,text)=>{for(const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g)){if(!part)continue;if(part.startsWith('**')&&part.endsWith('**'))el('strong',part.slice(2,-2),node);else if(part.startsWith('`')&&part.endsWith('`'))el('code',part.slice(1,-1),node);else if(part.startsWith('*')&&part.endsWith('*'))el('em',part.slice(1,-1),node);else node.append(document.createTextNode(part));}};
+ const inline=(node,text)=>{for(const part of String(text).split(/(\$\$[^$]+\$\$|\$[^$\n]+\$|\\\([^\n]+?\\\)|\\\[[\s\S]+?\\\]|\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g)){if(!part)continue;const math=part.match(/^\$\$([\s\S]+)\$\$$|^\$([^$]+)\$$|^\\\(([\s\S]+)\\\)$|^\\\[([\s\S]+)\\\]$/);if(math){const raw=math.slice(1).find(x=>x!==undefined);const tex=raw.replace(/(?:a\u030a|a\u0302|â|ã|å|σ)\s*(?=\^)/g,'\\sigma').replace(/σ/g,'\\sigma ');const span=el('span',part,node);span.className='biolab-math';span.dataset.tex=tex;span.dataset.display=String(part.startsWith('$$')||part.startsWith('\\['));renderScienceMath(span);}else if(part.startsWith('**')&&part.endsWith('**'))inline(el('strong',null,node),part.slice(2,-2));else if(part.startsWith('*')&&part.endsWith('*'))inline(el('em',null,node),part.slice(1,-1));else if(part.startsWith('`')&&part.endsWith('`'))el('code',part.slice(1,-1),node);else node.append(document.createTextNode(part));}};
  let stack=[],last=null;
  const lines=decodeTextEntities(value).replace(/\r\n?/g,'\n').split('\n');
  const cells=x=>x.trim().replace(/^\||\|$/g,'').split('|').map(v=>v.trim());
