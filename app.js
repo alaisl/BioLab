@@ -139,11 +139,22 @@ function renderTutorText(parent,value){
 }
 
 // Dedicated safe renderer for revision sheets; preserve explicit Markdown hierarchy.
+function normalizeRevisionMarkdown(value){
+ const text=decodeTextEntities(value).replace(/\r\n?/g,'\n');
+ return text.split('\n').map(line=>{
+  // Repair flattened tables only when a Markdown separator establishes their structure.
+  const sep=line.match(/\|\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|/);
+  if(sep){const before=line.slice(0,sep.index), after=line.slice(sep.index+sep[0].length);const cols=sep[0].slice(1,-1).split('|').length;const pipes=[...before.matchAll(/\|/g)];const start=pipes[pipes.length-cols-1]?.index;
+   if(start!==undefined){const header=before.slice(start).trim();const prefix=before.slice(0,start).trimEnd();const rows=[];let rest=after.trimStart();while(rest.startsWith('|')){const marks=[...rest.matchAll(/\|/g)];if(marks.length<cols+1)break;const end=marks[cols].index+1;rows.push(rest.slice(0,end));rest=rest.slice(end).trimStart();}if(rows.length)return [prefix,header,sep[0],...rows,rest].filter(Boolean).join('\n');}
+  }return line;
+ }).join('\n').replace(/[^\S\n]+(?=#{2,6}\s)/g,'\n').replace(/([^\n]) +(?=-\s+(?:[A-ZÀ-Ü]|\*\*))/g,'$1\n');
+}
+
 function renderRevisionText(parent,value){
  const box=el('div',null,parent);box.className='revision-rich';
  const inline=(node,text)=>{for(const part of String(text).split(/(\$\$[^$]+\$\$|\$[^$\n]+\$|\\\([^\n]+?\\\)|\\\[[\s\S]+?\\\]|\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g)){if(!part)continue;const math=part.match(/^\$\$([\s\S]+)\$\$$|^\$([^$]+)\$$|^\\\(([\s\S]+)\\\)$|^\\\[([\s\S]+)\\\]$/);if(math){const raw=math.slice(1).find(x=>x!==undefined);const tex=raw.replace(/(?:a\u030a|a\u0302|â|ã|å|σ)\s*(?=\^)/g,'\\sigma').replace(/σ/g,'\\sigma ');const span=el('span',part,node);span.className='biolab-math';span.dataset.tex=tex;span.dataset.display=String(part.startsWith('$$')||part.startsWith('\\['));renderScienceMath(span);}else if(part.startsWith('**')&&part.endsWith('**'))inline(el('strong',null,node),part.slice(2,-2));else if(part.startsWith('*')&&part.endsWith('*'))inline(el('em',null,node),part.slice(1,-1));else if(part.startsWith('`')&&part.endsWith('`'))el('code',part.slice(1,-1),node);else node.append(document.createTextNode(part));}};
  let stack=[],last=null;
- const lines=decodeTextEntities(value).replace(/\r\n?/g,'\n').split('\n');
+ const lines=normalizeRevisionMarkdown(value).split('\n');
  const cells=x=>x.trim().replace(/^\||\|$/g,'').split('|').map(v=>v.trim());
  for(let i=0;i<lines.length;i++){const raw=lines[i];
   if(raw.trim().startsWith('|')&&i+1<lines.length&&cells(lines[i+1]).every(x=>/^:?-{3,}:?$/.test(x))&&cells(raw).length===cells(lines[i+1]).length){
