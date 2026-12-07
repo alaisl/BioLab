@@ -1,1 +1,1 @@
-const CACHE='biolab-v664rc21';self.addEventListener('install',e=>{self.skipWaiting()});self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('biolab')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
+const CACHE='biolab-v664rc3';self.addEventListener('install',e=>{self.skipWaiting()});self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('biolab')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
